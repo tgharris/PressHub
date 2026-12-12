@@ -1,0 +1,8 @@
+{
+  "name": "PressScale — Print Shop Dynamic Pricing Calculator",
+  "description": "Dynamic inverse-markup pricing calculator for online print shops. Automatically applies higher markup percentages to low-cost print items and lower markup percentages to high-cost orders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

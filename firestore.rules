@@ -1,0 +1,206 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths unless explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonNegNum(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'firstName', 'lastName', 'company', 'email', 'phone',
+        'country', 'addressLine1', 'addressLine2', 'city', 'state',
+        'postalCode', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'firstName', 'lastName', 'company', 'email', 'phone',
+        'country', 'addressLine1', 'addressLine2', 'city', 'state',
+        'postalCode', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && isValidStr(data.firstName, 1, 80)
+      && isValidStr(data.lastName, 0, 80)
+      && isValidStr(data.company, 0, 120)
+      && isValidStr(data.email, 0, 160)
+      && isValidStr(data.phone, 0, 40)
+      && data.country in ['United States', 'Canada']
+      && isValidStr(data.addressLine1, 0, 160)
+      && isValidStr(data.addressLine2, 0, 120)
+      && isValidStr(data.city, 0, 80)
+      && isValidStr(data.state, 0, 60)
+      && isValidStr(data.postalCode, 0, 24)
+      && isValidStr(data.notes, 0, 1000)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'customerId', 'customerName', 'customerEmail', 'orderNumber',
+        'jobName', 'status', 'printCost', 'shippingService', 'shippingCost',
+        'markupPct', 'preTaxTotal', 'salesTaxRatePct', 'salesTaxAmount',
+        'customerTotal', 'netProfit', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'customerId', 'customerName', 'customerEmail', 'orderNumber',
+        'jobName', 'projectName', 'deadline', 'items', 'status', 'printCost', 'shippingService', 'shippingCost',
+        'markupPct', 'preTaxTotal', 'salesTaxRatePct', 'salesTaxAmount',
+        'customerTotal', 'netProfit', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && isValidId(data.customerId)
+      && isValidStr(data.customerName, 1, 160)
+      && isValidStr(data.customerEmail, 0, 160)
+      && isValidStr(data.orderNumber, 1, 40)
+      && isValidStr(data.jobName, 1, 160)
+      && (!('projectName' in data.keys()) || isValidStr(data.projectName, 0, 160))
+      && (!('deadline' in data.keys()) || isValidStr(data.deadline, 0, 40))
+      && (!('items' in data.keys()) || (
+        data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 25
+        && data.items[0] is map
+        && data.items[0].keys().hasAll([
+          'productName', 'printProcess', 'size', 'paperMedia', 'trim', 'flap', 'quantity', 'printCost'
+        ])
+        && data.items[0].keys().hasOnly([
+          'itemName', 'productName', 'printProcess', 'size', 'paperMedia', 'trim', 'flap', 'quantity', 'printCost', 'customerPrice'
+        ])
+        && (!('itemName' in data.items[0].keys()) || isValidStr(data.items[0].itemName, 0, 160))
+        && isValidStr(data.items[0].productName, 1, 160)
+        && isValidStr(data.items[0].printProcess, 0, 120)
+        && isValidStr(data.items[0].size, 0, 120)
+        && isValidStr(data.items[0].paperMedia, 0, 160)
+        && isValidStr(data.items[0].trim, 0, 80)
+        && isValidStr(data.items[0].flap, 0, 80)
+        && isValidNonNegNum(data.items[0].quantity, 999999)
+        && isValidNonNegNum(data.items[0].printCost, 1000000)
+        && (!('customerPrice' in data.items[0].keys()) || isValidNonNegNum(data.items[0].customerPrice, 10000000))
+      ))
+      && data.status in ['quote', 'ordered', 'in_production', 'shipped', 'completed', 'cancelled']
+      && isValidNonNegNum(data.printCost, 1000000)
+      && isValidStr(data.shippingService, 0, 80)
+      && isValidNonNegNum(data.shippingCost, 1000000)
+      && isValidNonNegNum(data.markupPct, 10000)
+      && isValidNonNegNum(data.preTaxTotal, 10000000)
+      && isValidNonNegNum(data.salesTaxRatePct, 100)
+      && isValidNonNegNum(data.salesTaxAmount, 10000000)
+      && isValidNonNegNum(data.customerTotal, 10000000)
+      && data.netProfit is number
+      && data.netProfit >= -1000000 && data.netProfit <= 10000000
+      && isValidStr(data.notes, 0, 1000)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(customerId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'firstName', 'lastName', 'company', 'email', 'phone',
+            'country', 'addressLine1', 'addressLine2', 'city', 'state',
+            'postalCode', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(customerId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(orderId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/customers/$(incoming().customerId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), userId)
+          && existing().status != 'cancelled'
+          && incoming().ownerId == existing().ownerId
+          && incoming().customerId == existing().customerId
+          && incoming().orderNumber == existing().orderNumber
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Update order status (including completed orders)
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            ||
+            // Action 2: Update order notes or pricing snapshot (active orders only)
+            (
+              existing().status != 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'jobName', 'projectName', 'deadline', 'items', 'status', 'printCost', 'shippingService', 'shippingCost',
+                'markupPct', 'preTaxTotal', 'salesTaxRatePct', 'salesTaxAmount',
+                'customerTotal', 'netProfit', 'notes', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(orderId);
+      }
+    }
+  }
+}

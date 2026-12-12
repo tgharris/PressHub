@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "A print shop customer profile with contact and shipping details owned by a shop account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the print shop owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "Customer first name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Customer last name.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "company": {
+          "type": "string",
+          "description": "Optional company or studio name.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Customer email address.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer phone number.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "country": {
+          "type": "string",
+          "description": "Shipping country.",
+          "enum": ["United States", "Canada"]
+        },
+        "addressLine1": {
+          "type": "string",
+          "description": "Primary street address.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "addressLine2": {
+          "type": "string",
+          "description": "Apartment, suite, or unit.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "description": "City name.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "description": "State or province.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "postalCode": {
+          "type": "string",
+          "description": "ZIP or postal code.",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "notes": {
+          "type": "string",
+          "description": "Delivery or account notes.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when customer was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when customer was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "firstName",
+        "lastName",
+        "company",
+        "email",
+        "phone",
+        "country",
+        "addressLine1",
+        "addressLine2",
+        "city",
+        "state",
+        "postalCode",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A saved print quote or order linked to a customer, capturing TOG.ink base cost, dynamic markup, shipping, sales tax, and profit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the print shop owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Document ID of the associated customer.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Snapshot display name of the customer for fast display and search.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "customerEmail": {
+          "type": "string",
+          "description": "Snapshot customer email.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Human-readable order/quote identifier.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "jobName": {
+          "type": "string",
+          "description": "Print item or job description.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Optional project or event name for the order.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "deadline": {
+          "type": "string",
+          "description": "Target project deadline date (YYYY-MM-DD).",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 25 print line items included in the order, each with productName, optional itemName, catalog specs, quantity, printCost, and optional customerPrice."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current order lifecycle status.",
+          "enum": ["quote", "ordered", "in_production", "shipped", "completed", "cancelled"]
+        },
+        "printCost": {
+          "type": "number",
+          "description": "TOG.ink base production cost in USD."
+        },
+        "shippingService": {
+          "type": "string",
+          "description": "Selected TOG.ink shipping service label.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "shippingCost": {
+          "type": "number",
+          "description": "TOG.ink shipping plus rush cost in USD."
+        },
+        "markupPct": {
+          "type": "number",
+          "description": "Effective dynamic markup percentage applied."
+        },
+        "preTaxTotal": {
+          "type": "number",
+          "description": "Pre-tax quoted price in USD."
+        },
+        "salesTaxRatePct": {
+          "type": "number",
+          "description": "Sales tax rate percentage applied."
+        },
+        "salesTaxAmount": {
+          "type": "number",
+          "description": "Collected sales tax in USD."
+        },
+        "customerTotal": {
+          "type": "number",
+          "description": "Total charged to the customer in USD."
+        },
+        "netProfit": {
+          "type": "number",
+          "description": "Net profit after fulfillment and card fees in USD."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Order-specific notes.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "customerId",
+        "customerName",
+        "customerEmail",
+        "orderNumber",
+        "jobName",
+        "status",
+        "printCost",
+        "shippingService",
+        "shippingCost",
+        "markupPct",
+        "preTaxTotal",
+        "salesTaxRatePct",
+        "salesTaxAmount",
+        "customerTotal",
+        "netProfit",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/Customer"
+      },
+      "description": "Private customer records owned by the authenticated print shop user."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Private print orders and quotes owned by the authenticated print shop user."
+    }
+  }
+}
